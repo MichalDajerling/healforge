@@ -51,11 +51,49 @@
 
   function initEditors() {
     monaco.editor.defineTheme('ff', {
-      base: 'vs', inherit: true, rules: [],
-      colors: { 'editor.lineHighlightBackground': '#fff6c2', 'editorCursor.foreground': '#2840FF', 'editor.selectionBackground': '#c9d0ff' },
+      base: 'vs', inherit: true,
+      // Pełne kolorowanie składni (kontrast ≥ 4.5:1 na białym tle).
+      rules: [
+        { token: '', foreground: '1F2328' },
+        { token: 'comment', foreground: '6A737D', fontStyle: 'italic' },
+        { token: 'comment.doc', foreground: '5C6F5C', fontStyle: 'italic' },
+        { token: 'keyword', foreground: 'C0157A', fontStyle: 'bold' },
+        { token: 'keyword.flow', foreground: 'C0157A', fontStyle: 'bold' },
+        { token: 'storage', foreground: 'C0157A' },
+        { token: 'string', foreground: '0B7A3E' },
+        { token: 'string.escape', foreground: '8A5A00' },
+        { token: 'string.key.json', foreground: '1D4ED8' },
+        { token: 'string.value.json', foreground: '0B7A3E' },
+        { token: 'number', foreground: 'B45309' },
+        { token: 'constant', foreground: 'B45309' },
+        { token: 'regexp', foreground: 'A21CAF' },
+        { token: 'type', foreground: '0E7490' },
+        { token: 'type.identifier', foreground: '0E7490', fontStyle: 'bold' },
+        { token: 'identifier', foreground: '1F2328' },
+        { token: 'variable', foreground: '9A3412' },
+        { token: 'variable.predefined', foreground: '6D28D9' },
+        { token: 'predefined', foreground: '6D28D9' },
+        { token: 'annotation', foreground: '6D28D9' },
+        { token: 'metatag', foreground: '6D28D9' },
+        { token: 'delimiter', foreground: '57606A' },
+        { token: 'delimiter.bracket', foreground: '57606A' },
+        { token: 'operator', foreground: 'C2410C' },
+        { token: 'tag', foreground: '1D4ED8', fontStyle: 'bold' },
+        { token: 'attribute.name', foreground: '9A3412' },
+        { token: 'attribute.value', foreground: '0B7A3E' },
+        { token: 'attribute.value.number', foreground: 'B45309' },
+        { token: 'attribute.value.unit', foreground: 'B45309' },
+        { token: 'key', foreground: '1D4ED8' },
+        { token: 'invalid', foreground: 'DC2626', fontStyle: 'underline' },
+      ],
+      colors: {
+        'editor.lineHighlightBackground': '#fff6c2', 'editorCursor.foreground': '#2840FF', 'editor.selectionBackground': '#c9d0ff',
+        'editorBracketHighlight.foreground1': '#2840FF', 'editorBracketHighlight.foreground2': '#C0157A', 'editorBracketHighlight.foreground3': '#0B7A3E',
+      },
     });
     editor = monaco.editor.create($('editor'), {
       theme: 'ff', automaticLayout: true, fontSize: 14, minimap: { enabled: true },
+      bracketPairColorization: { enabled: true }, guides: { bracketPairs: true },
       fontFamily: '"JetBrains Mono", "Cascadia Code", Consolas, monospace', smoothScrolling: true, model: null,
     });
     diffEditor = monaco.editor.createDiffEditor($('diff'), { theme: 'ff', automaticLayout: true, readOnly: true, renderSideBySide: true, useInlineViewWhenSpaceIsLimited: false, fontSize: 14 });
@@ -66,12 +104,19 @@
     });
   }
 
+  // Monaco koloruje leniwie w tle; świeże modele (zwłaszcza w podglądzie różnic) potrafią zostać czarne.
+  // Wymuszamy tokenizację widocznego początku pliku, resztę Monaco dokończy samo.
+  function colorize(model) {
+    try { model.tokenization?.forceTokenization?.(Math.min(model.getLineCount(), 3000)); } catch { /* kolor to nie warunek działania */ }
+  }
+
   // ——— projekt ———
   function setProject(info) {
     S.project = info;
     S.files = null;
     for (const t of S.tabs.values()) t.model.dispose();
     S.tabs.clear(); S.active = null; S.expanded = new Set(['']);
+    $('ai-log').replaceChildren(el('div', { class: 'ai-empty', text: `Projekt ${info.name}. Zapytaj o jego kod — asystent widzi otwarty plik i zaznaczenie.` }));
     $('project-name').textContent = info.name;
     $('test-cmd').value = info.testCmd || '';
     for (const id of ['btn-quick', 'btn-search', 'btn-test', 'btn-heal', 'btn-flow', 'test-cmd']) $(id).disabled = false;
@@ -116,6 +161,7 @@
       if (!S.tabs.has(rel)) {
         const { text, language } = await call(window.ff.read(rel));
         const model = monaco.editor.createModel(text, language, monaco.Uri.parse(`ff:///${encodeURI(rel)}`));
+        colorize(model);
         const tab = { model, savedVersion: model.getAlternativeVersionId(), view: null };
         model.onDidChangeContent(() => { renderTabs(); updateDirty(); });
         S.tabs.set(rel, tab);
@@ -193,6 +239,7 @@
       if (!tab || isDirty(rel)) continue;
       const { text } = await call(window.ff.read(rel));
       tab.model.setValue(text);
+      colorize(tab.model);
       tab.savedVersion = tab.model.getAlternativeVersionId();
     }
     renderTabs(); updateDirty();
@@ -268,7 +315,7 @@
     const dirty = [...S.tabs.keys()].filter(isDirty);
     if (dirty.length) { toast(`Najpierw zapisz: ${dirty.join(', ')} — naprawa działa na plikach z dysku`); return; }
     S.healing = true; $('btn-heal').disabled = true;
-    $('hlog').textContent = ''; showPanel('heal');
+    $('hlog').textContent = ''; showPanel('heal'); showRight('heal');
     card(el('span', { class: 'badge run', text: 'TRWA' }), el('p', { class: 'why', text: 'Uruchamiam testy, szukam błędu i sprawdzam poprawkę w izolowanej kopii projektu…' }));
     status('Naprawa w toku…');
     try {
@@ -340,6 +387,8 @@
         setTimeout(res, 5000);
       });
       diffEditor.setModel({ original: diffModels[0], modified: diffModels[1] });
+      // Monaco nie zawsze koloruje świeżo podpięte modele podglądu — wymuszamy ponowną tokenizację.
+      diffModels.forEach(colorize);
       diffEditor.layout();
       $('diff-title').textContent = `Proponowana poprawka: ${file}${r.edits.length > 1 ? ` (+${r.edits.length - 1} zmian)` : ''}`;
       $('diff-apply').hidden = !!r.applied;
@@ -447,8 +496,326 @@
     } catch (e) { toast(`Nie mogę otworzyć ${st.lastRoot}: ${e.message}`); }
   }
 
+  // ——— asystent (Claude) ———
+  const AI = { status: null, busy: false, bot: null, botText: '', reply: '', think: null, raf: 0, speak: false };
+
+  function showRight(which) {
+    const ai = which === 'ai';
+    $('ai').hidden = !ai; $('healpane').hidden = ai; $('ai-settings').hidden = !ai;
+    $('rtab-ai').setAttribute('aria-selected', String(ai));
+    $('rtab-heal').setAttribute('aria-selected', String(!ai));
+    if (ai && $('ai-setup').hidden) $('ai-input').focus();
+  }
+
+  async function refreshAiStatus() {
+    try { AI.status = await call(window.ff.assistantStatus()); } catch { return null; }
+    const st = AI.status;
+    $('ai-consent').checked = st.consent;
+    $('ai-keystate').textContent = {
+      stored: 'Klucz zapisany na tym komputerze (zaszyfrowany).',
+      env: 'Używam klucza ze zmiennej środowiskowej ANTHROPIC_API_KEY.',
+      none: 'Brak zapisanego klucza. Wklej go poniżej (albo zaloguj się w terminalu: ant auth login).',
+    }[st.key];
+    $('ai-key-clear').hidden = st.key !== 'stored';
+    return st;
+  }
+  function aiSetup(open) {
+    $('ai-setup').hidden = !open;
+    if (open) $(AI.status?.consent ? 'ai-key' : 'ai-consent').focus(); else $('ai-input').focus();
+  }
+
+  function aiContext() {
+    if (!S.active || !S.tabs.has(S.active)) return '';
+    const pos = editor.getPosition();
+    const parts = [`[Kontekst z edytora] Otwarty plik: ${S.active}${pos ? `, kursor w linii ${pos.lineNumber}` : ''}.`];
+    const sel = editor.getSelection();
+    if (sel && !sel.isEmpty()) {
+      const txt = editor.getModel().getValueInRange(sel).slice(0, 8000);
+      parts.push(`Zaznaczenie (linie ${sel.startLineNumber}-${sel.endLineNumber}):\n\`\`\`\n${txt}\n\`\`\``);
+    }
+    if (isDirty(S.active)) parts.push('Plik ma niezapisane zmiany; na dysku jest starsza wersja.');
+    return parts.join('\n');
+  }
+
+  async function aiSend() {
+    const text = $('ai-input').value.trim();
+    if (!text || AI.busy) return;
+    if (!S.project) { toast('Najpierw otwórz folder projektu'); return; }
+    if (!AI.status?.consent) { aiSetup(true); toast('Zaznacz zgodę na przesyłanie danych, żeby rozmawiać z asystentem'); return; }
+    stopDictation();
+    if (!S.files) S.files = await call(window.ff.files()).catch(() => null); // do rozpoznawania ścieżek w odpowiedzi
+    $('ai-input').value = '';
+    $('ai-log').querySelector('.ai-empty')?.remove();
+    $('ai-log').append(el('div', { class: 'msg user', text }));
+    $('ai-log').scrollTop = $('ai-log').scrollHeight;
+    AI.bot = null; AI.reply = ''; AI.think = null;
+    setAiBusy(true);
+    try { await call(window.ff.assistantSend(text, aiContext())); } catch (e) { setAiBusy(false); aiError(e.message); }
+  }
+  function setAiBusy(b) {
+    AI.busy = b;
+    $('ai-send').textContent = b ? 'Stop' : 'Wyślij';
+    $('ai-send').classList.toggle('btn-hot', !b);
+    status(b ? 'Asystent pracuje…' : 'Gotowy');
+  }
+
+  function ensureBot() {
+    if (!AI.bot) {
+      AI.think = null;
+      AI.bot = el('div', { class: 'msg bot typing' });
+      AI.botText = '';
+      $('ai-log').append(AI.bot);
+    }
+  }
+  function renderBot() { AI.raf = 0; if (AI.bot) AI.bot.replaceChildren(md(AI.botText)); }
+  function finishBot() {
+    if (!AI.bot) return;
+    cancelAnimationFrame(AI.raf); renderBot();
+    AI.bot.classList.remove('typing');
+    AI.reply += `${AI.botText}\n`;
+    AI.bot = null;
+  }
+  function aiError(text) { $('ai-log').append(el('div', { class: 'msg err', text })); }
+
+  function onAiEvent(ev) {
+    const log = $('ai-log');
+    const stick = log.scrollHeight - log.scrollTop - log.clientHeight < 60;
+    switch (ev.type) {
+      case 'text':
+        ensureBot(); AI.botText += ev.delta;
+        if (!AI.raf) AI.raf = requestAnimationFrame(renderBot);
+        break;
+      case 'thinking':
+        if (!AI.think) {
+          AI.think = el('div');
+          log.append(el('details', { class: 'think' }, el('summary', { text: 'Tok myślenia' }), AI.think));
+        }
+        AI.think.textContent += ev.delta;
+        break;
+      case 'tool': finishBot(); log.append(el('div', { class: 'step', text: `→ ${ev.label}` })); break;
+      case 'step': finishBot(); AI.think = null; break;
+      case 'notice': log.append(el('div', { class: 'step', text: ev.text })); break;
+      case 'proposal': finishBot(); log.append(proposalCard(ev.proposal)); break;
+      case 'refusal':
+        finishBot(); setAiBusy(false);
+        aiError('Claude nie odpowie na tę prośbę (zadziałał filtr bezpieczeństwa). Spróbuj sformułować ją inaczej.');
+        break;
+      case 'error': finishBot(); setAiBusy(false); aiError(aiErrorText(ev)); break;
+      case 'done':
+        finishBot(); setAiBusy(false);
+        if (ev.stop === 'aborted') log.append(el('div', { class: 'step', text: 'Zatrzymano.' }));
+        else speak(AI.reply);
+        break;
+    }
+    if (stick) log.scrollTop = log.scrollHeight;
+  }
+  function aiErrorText(ev) {
+    if (ev.kind === 'auth') { aiSetup(true); return 'Brak ważnego klucza API. Wklej klucz w ustawieniach asystenta.'; }
+    if (ev.kind === 'rate') return 'Anthropic chwilowo ogranicza liczbę zapytań. Odczekaj chwilę i spróbuj ponownie.';
+    if (ev.kind === 'network') return 'Brak połączenia z Anthropic. Sprawdź internet.';
+    return `Błąd asystenta: ${ev.message}`;
+  }
+
+  // Lekki markdown: akapity, listy, nagłówki, bloki kodu, `kod` i **pogrubienie**. Budowane z węzłów DOM — bez innerHTML.
+  const FILE_REF = /^([\w@.-]+\/)*[\w@-][\w@.-]*\.[A-Za-z0-9]+(:\d+)?$/;
+  function inline(text) {
+    const out = [];
+    for (const part of text.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/)) {
+      if (!part) continue;
+      if (part.startsWith('`') && part.endsWith('`') && part.length > 1) {
+        const code = part.slice(1, -1);
+        const [file, line] = code.split(':');
+        if (S.project && FILE_REF.test(code) && (S.files ? S.files.includes(file) : file.includes('/'))) {
+          out.push(el('a', { class: 'ref', title: 'Otwórz w edytorze', onclick: (e) => { e.preventDefault(); openFile(file, line ? { lineNumber: +line, column: 1 } : undefined); } }, el('code', { text: code })));
+        } else out.push(el('code', { text: code }));
+      } else if (part.startsWith('**') && part.endsWith('**') && part.length > 4) out.push(el('b', { text: part.slice(2, -2) }));
+      else out.push(document.createTextNode(part));
+    }
+    return out;
+  }
+  function md(text) {
+    const frag = document.createDocumentFragment();
+    text.split('```').forEach((chunk, i) => {
+      if (i % 2) { // blok kodu (także niedomknięty w trakcie strumienia)
+        const nl = chunk.indexOf('\n');
+        frag.append(el('pre', { text: (nl >= 0 ? chunk.slice(nl + 1) : '').replace(/\n$/, '') }));
+        return;
+      }
+      let list = null, para = [];
+      const flush = () => { if (para.length) { frag.append(el('p', {}, ...inline(para.join('\n')))); para = []; } };
+      for (const line of chunk.split('\n')) {
+        const item = line.match(/^\s*(?:[-*]|(\d+)\.)\s+(.*)$/);
+        const head = line.match(/^#{1,4}\s+(.*)$/);
+        if (item) {
+          flush();
+          const tag = item[1] ? 'ol' : 'ul';
+          if (!list || list.tagName.toLowerCase() !== tag) { list = el(tag); frag.append(list); }
+          list.append(el('li', {}, ...inline(item[2])));
+        } else if (head) { flush(); list = null; frag.append(el('h4', {}, ...inline(head[1]))); }
+        else if (!line.trim()) { flush(); list = null; }
+        else { list = null; para.push(line); }
+      }
+      flush();
+    });
+    return frag;
+  }
+
+  function langOf(rel) {
+    const ext = `.${rel.split('.').pop().toLowerCase()}`;
+    return monaco.languages.getLanguages().find((l) => (l.extensions || []).includes(ext))?.id || 'plaintext';
+  }
+  function proposalCard(p) {
+    const card = el('div', { class: 'prop' }, el('b', { text: `${p.isNew ? 'Nowy plik' : 'Propozycja zmiany'}: ${p.path}` }), el('p', { text: p.explanation }));
+    card.append(el('div', { class: 'row' },
+      el('button', { class: 'btn btn-sm', text: 'Pokaż różnicę', onclick: () => previewProposal(p, card) }),
+      el('button', { class: 'btn btn-sm btn-hot', text: 'Zastosuj', onclick: () => applyProposal(p, card) })));
+    return card;
+  }
+  async function previewProposal(p, card) {
+    const language = langOf(p.path);
+    diffModels.forEach((m) => m.dispose());
+    diffModels = [monaco.editor.createModel(p.before, language), monaco.editor.createModel(p.after, language)];
+    showDiff(true);
+    diffEditor.setModel({ original: diffModels[0], modified: diffModels[1] });
+    diffModels.forEach(colorize);
+    diffEditor.layout();
+    $('diff-title').textContent = `Asystent proponuje: ${p.path}`;
+    $('diff-apply').hidden = !!p.applied;
+    $('diff-apply').onclick = () => applyProposal(p, card);
+  }
+  async function applyProposal(p, card) {
+    if (isDirty(p.path)) { toast(`Zapisz najpierw ${p.path} — zmiana dotyczy wersji z dysku`); return; }
+    try {
+      await call(window.ff.assistantApply(p.id));
+      p.applied = true;
+      const tab = S.tabs.get(p.path);
+      if (tab) {
+        // Zmiana jako zwykła edycja: Ctrl+Z ją cofa (potem Ctrl+S zapisuje cofnięcie).
+        const { text } = await call(window.ff.read(p.path));
+        tab.model.pushEditOperations([], [{ range: tab.model.getFullModelRange(), text }], () => null);
+        tab.savedVersion = tab.model.getAlternativeVersionId();
+        activate(p.path);
+      } else await openFile(p.path);
+      if (p.isNew) renderTree();
+      showDiff(false);
+      card.classList.add('done');
+      card.querySelector('.row').replaceChildren(el('span', { text: 'Zastosowano. Cofnięcie: Ctrl+Z w pliku i Ctrl+S.' }));
+      toast(`Zapisano zmianę w ${p.path}`);
+    } catch (e) { toast(e.message); }
+  }
+
+  // Czytanie odpowiedzi na głos (głosy systemu Windows).
+  function speak(text) {
+    if (!AI.speak || !text.trim() || !window.speechSynthesis) return;
+    const plain = text.replace(/```[\s\S]*?(```|$)/g, ' (fragment kodu) ').replace(/[`*#]/g, '');
+    const u = new SpeechSynthesisUtterance(plain);
+    u.lang = 'pl-PL';
+    const voice = speechSynthesis.getVoices().find((v) => v.lang?.toLowerCase().startsWith('pl'));
+    if (voice) u.voice = voice;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  }
+
+  // ——— dyktowanie: nagranie → Whisper lokalnie (proces mowy) → tekst w polu asystenta ———
+  const DICT = { state: 'idle', rec: null, stream: null, chunks: [], keep: false };
+  function setMic(label, pressed, disabled = false) {
+    const b = $('ai-mic');
+    b.textContent = label; b.setAttribute('aria-pressed', String(pressed)); b.disabled = disabled;
+  }
+  async function toggleDictation() {
+    if (DICT.state === 'recording') { stopDictation(true); return; }
+    if (DICT.state !== 'idle') return;
+    try {
+      DICT.stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+    } catch (e) { toast(`Brak dostępu do mikrofonu (${e.message}). Sprawdź ustawienia prywatności Windows → Mikrofon.`); return; }
+    const st = await call(window.ff.speechStatus()).catch(() => ({ ready: true }));
+    if (!st.ready) toast('Pierwsze dyktowanie: pobiorę model rozpoznawania mowy (~75 MB, jednorazowo). Nagranie zostaje na tym komputerze.');
+    DICT.chunks = []; DICT.keep = false;
+    DICT.rec = new MediaRecorder(DICT.stream);
+    DICT.rec.ondataavailable = (e) => { if (e.data.size) DICT.chunks.push(e.data); };
+    DICT.rec.onstop = transcribeRecording;
+    DICT.rec.start();
+    DICT.state = 'recording';
+    setMic('Stop', true);
+    status('Słucham… kliknij Stop (albo Ctrl+Shift+M), gdy skończysz');
+  }
+  function stopDictation(keep = false) {
+    if (DICT.state !== 'recording') return;
+    DICT.keep = keep;
+    DICT.state = 'stopping';
+    DICT.rec.stop();
+    DICT.stream.getTracks().forEach((t) => t.stop());
+  }
+  async function transcribeRecording() {
+    if (!DICT.keep) { DICT.state = 'idle'; setMic('Mów', false); status('Gotowy'); return; }
+    DICT.state = 'busy';
+    setMic('Rozpoznaję…', true, true);
+    status('Rozpoznaję mowę…');
+    try {
+      const blob = new Blob(DICT.chunks, { type: DICT.rec.mimeType });
+      const ctx = new AudioContext({ sampleRate: 16000 }); // Whisper oczekuje 16 kHz mono
+      const decoded = await ctx.decodeAudioData(await blob.arrayBuffer());
+      ctx.close();
+      const audio = decoded.getChannelData(0);
+      if (audio.length < 16000 * 0.4) { toast('Nagranie za krótkie'); return; }
+      const text = await call(window.ff.transcribe(audio, 'pl'));
+      if (!text) { toast('Nic nie usłyszałem — spróbuj mówić bliżej mikrofonu'); return; }
+      insertDictated(text);
+    } catch (e) { toast(`Rozpoznawanie mowy: ${e.message}`); }
+    finally { DICT.state = 'idle'; setMic('Mów', false); status('Gotowy'); }
+  }
+  function insertDictated(text) {
+    const box = $('ai-input');
+    const { selectionStart: a, selectionEnd: b, value } = box;
+    const before = value.slice(0, a);
+    const glue = before && !/\s$/.test(before) ? ' ' : '';
+    box.value = before + glue + text + value.slice(b);
+    const caret = (before + glue + text).length;
+    box.focus(); box.setSelectionRange(caret, caret);
+  }
+
+  function bindAssistant() {
+    $('rtab-ai').addEventListener('click', () => showRight('ai'));
+    $('rtab-heal').addEventListener('click', () => showRight('heal'));
+    $('ai-settings').addEventListener('click', () => aiSetup($('ai-setup').hidden));
+    $('ai-consent').addEventListener('change', async (e) => {
+      await call(window.ff.assistantConsent(e.target.checked)); await refreshAiStatus();
+    });
+    $('ai-key-save').addEventListener('click', async () => {
+      try { await call(window.ff.assistantSetKey($('ai-key').value)); $('ai-key').value = ''; await refreshAiStatus(); toast('Klucz zapisany (zaszyfrowany)'); } catch (e) { toast(e.message); }
+    });
+    $('ai-key').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('ai-key-save').click(); });
+    $('ai-key-clear').addEventListener('click', async () => { await call(window.ff.assistantClearKey()); await refreshAiStatus(); toast('Usunięto zapisany klucz'); });
+    $('ai-key-help').addEventListener('click', (e) => { e.preventDefault(); window.ff.openExternal('https://platform.claude.com/settings/keys'); });
+    $('ai-setup-done').addEventListener('click', () => {
+      if (!AI.status?.consent) { toast('Zaznacz zgodę, żeby korzystać z asystenta'); $('ai-consent').focus(); return; }
+      aiSetup(false);
+    });
+    $('ai-form').addEventListener('submit', (e) => { e.preventDefault(); if (AI.busy) window.ff.assistantStop(); else aiSend(); });
+    $('ai-input').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('ai-form').requestSubmit(); } });
+    $('ai-new').addEventListener('click', async () => {
+      await call(window.ff.assistantReset());
+      setAiBusy(false); AI.bot = null;
+      $('ai-log').replaceChildren(el('div', { class: 'ai-empty', text: 'Nowa rozmowa. O co chcesz zapytać?' }));
+      $('ai-input').focus();
+    });
+    $('ai-mic').addEventListener('click', toggleDictation);
+    $('ai-speak').addEventListener('click', () => {
+      AI.speak = !AI.speak;
+      $('ai-speak').setAttribute('aria-pressed', String(AI.speak));
+      if (!AI.speak) window.speechSynthesis?.cancel();
+    });
+    window.ff.onAssistant(onAiEvent);
+    let lastPct = -1;
+    window.ff.onSpeechProgress((p) => {
+      const pct = Math.floor((p.loaded / p.total) * 100);
+      if (pct !== lastPct) { lastPct = pct; status(`Pobieram model mowy: ${pct}% (${Math.round(p.total / 1e6)} MB, jednorazowo)`); }
+    });
+    refreshAiStatus().then((st) => { if (st && (!st.consent || st.key === 'none')) $('ai-setup').hidden = false; });
+  }
+
   // ——— zdarzenia ———
   function bind() {
+    bindAssistant();
     $('btn-open').addEventListener('click', openProject);
     $('w-open').addEventListener('click', openProject);
     $('btn-quick').addEventListener('click', openQuick);
@@ -493,8 +860,24 @@
       else if (e.shiftKey && k === 't' && S.project) { e.preventDefault(); runTests(); }
       else if (e.shiftKey && e.key === 'Enter' && S.project) { e.preventDefault(); toggleFlow(); }
       else if (k === 'o' && !e.shiftKey) { e.preventDefault(); openProject(); }
+      else if (e.shiftKey && k === 'a') { e.preventDefault(); showRight('ai'); }
+      else if (e.shiftKey && k === 'm') { e.preventDefault(); showRight('ai'); toggleDictation(); }
     });
     window.addEventListener('beforeunload', persistSoon);
+  }
+
+  // Sprawdza, że słowo kluczowe i tekst mają różne kolory w działającym edytorze.
+  async function syntaxProbe() {
+    const tokens = monaco.editor.tokenize('export const a = "x"; // c', 'javascript')[0].map((t) => t.type);
+    let res;
+    for (let i = 0; i < 20; i++) { // czekamy na wyrenderowanie (do ~2 s)
+      const spans = [...document.querySelectorAll('#editor .view-line span span')];
+      const color = (word) => { const s = spans.find((x) => x.textContent.trim() === word); return s ? getComputedStyle(s).color : null; };
+      res = { tokens, keyword: color('export'), ident: color('toSummary') };
+      if (res.keyword && res.ident) break;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    return res;
   }
 
   // ——— test dymny (npm run smoke) ———
@@ -510,10 +893,53 @@
         checks.applied = S.tabs.get('src/orders.js').model.getValue().includes('order.items?.length ?? 0');
         await undoFix(r.id);
         checks.undone = S.tabs.get('src/orders.js').model.getValue().includes('order.items.length;');
+        checks.syntax = await syntaxProbe();
         await previewFix(S.report);
         S.report.applied = false; await previewFix(S.report); // podgląd dla zrzutu ekranu
+        await new Promise((res) => setTimeout(res, 2500));
+        const ds = [...document.querySelectorAll('#diff .view-line span span')].find((x) => x.textContent.trim() === 'export');
+        checks.diffKeyword = ds ? getComputedStyle(ds).color : null;
       }
-      const ok = r?.status === 'verified' && checks.applied && checks.undone;
+      // Panel asystenta na nagranych zdarzeniach (bez sieci): markdown, kroki, karta propozycji.
+      showRight('ai'); $('ai-setup').hidden = true;
+      $('ai-log').append(el('div', { class: 'msg user', text: 'Dlaczego toSummary wywala się na pustym zamówieniu?' }));
+      AI.busy = true;
+      for (const ev of [
+        { type: 'tool', label: 'Czytam src/orders.js' },
+        { type: 'text', delta: 'W `src/orders.js:2` funkcja czyta `order.items.length`, a zamówienie bez pozycji nie ma pola **items**.\n\n' },
+        { type: 'text', delta: 'Proponuję:\n- domyślne `0` dla braku pozycji\n- bez zmian w testach\n\n```js\nconst total = order.items?.length ?? 0;\n```' },
+        { type: 'proposal', proposal: { id: 'smoke', path: 'src/orders.js', explanation: 'Brak items daje 0 zamiast wyjątku.', before: 'a', after: 'b' } },
+        { type: 'done', stop: 'end_turn' },
+      ]) onAiEvent(ev);
+      checks.assistantUi = !!document.querySelector('#ai-log a.ref') && !!document.querySelector('#ai-log pre') && !!document.querySelector('#ai-log .prop');
+      // Klucz: zapis zaszyfrowany → status „stored” → usunięcie (profil tymczasowy testu, bez zapytań do API).
+      await call(window.ff.assistantSetKey('sk-ant-smoke-test-000000000000000000000000'));
+      const stored = (await call(window.ff.assistantStatus())).key === 'stored';
+      await call(window.ff.assistantClearKey());
+      const cleared = (await call(window.ff.assistantStatus())).key !== 'stored';
+      checks.keyStore = stored && cleared;
+      checks.assistantUi = checks.assistantUi && checks.keyStore;
+      // Nagrywanie jak przy dyktowaniu, ale ze źródła syntetycznego: MediaRecorder → dekodowanie do 16 kHz.
+      {
+        const gen = new AudioContext();
+        const osc = gen.createOscillator(); const dest = gen.createMediaStreamDestination();
+        osc.connect(dest); osc.start();
+        const rec = new MediaRecorder(dest.stream); const parts = [];
+        rec.ondataavailable = (e) => parts.push(e.data);
+        const stopped = new Promise((r) => { rec.onstop = r; });
+        rec.start(); await new Promise((r) => setTimeout(r, 1200)); rec.stop(); await stopped; osc.stop(); gen.close();
+        const ctx = new AudioContext({ sampleRate: 16000 });
+        const decoded = await ctx.decodeAudioData(await new Blob(parts, { type: rec.mimeType }).arrayBuffer()); ctx.close();
+        checks.recorder = { mime: rec.mimeType, rate: decoded.sampleRate, seconds: +(decoded.length / decoded.sampleRate).toFixed(2) };
+      }
+      if (info.speechSample) {
+        try {
+          checks.speechText = await call(window.ff.transcribe(info.speechSample, 'pl'));
+          checks.speech = /wyjątek/i.test(checks.speechText);
+        } catch (e) { checks.speechText = `BŁĄD: ${e.message}`; checks.speech = false; }
+      }
+      const colored = checks.syntax && checks.syntax.keyword && checks.syntax.keyword !== checks.syntax.ident && checks.diffKeyword === checks.syntax.keyword;
+      const ok = r?.status === 'verified' && checks.applied && checks.undone && colored && checks.assistantUi && checks.speech !== false && checks.recorder?.rate === 16000 && checks.recorder.seconds > 0.3;
       window.ff.smokeDone({ status: ok ? 'verified' : 'failed', id: r?.id, checks, error: r?.error || null, tabs: [...S.tabs.keys()] });
     } catch (e) { window.ff.smokeDone({ status: 'error', error: e.message }); }
   });

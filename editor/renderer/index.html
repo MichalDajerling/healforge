@@ -60,15 +60,57 @@
         <li><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> szukaj w projekcie</li>
         <li><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd> napraw błąd</li>
         <li><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd> tryb skupienia</li>
+        <li><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd> asystent</li>
+        <li><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> dyktowanie</li>
       </ul>
     </section>
   </main>
 
-  <aside class="heal" id="heal" aria-label="Naprawy">
-    <h2>Naprawy</h2>
-    <div id="heal-card" class="card empty">Uruchom <b>Napraw błąd</b>, gdy testy padają. Poprawka trafi tutaj do przejrzenia.</div>
-    <h3>Historia</h3>
-    <ul id="heal-list" class="hlist"></ul>
+  <aside class="heal" id="heal">
+    <div class="side-tabs" role="tablist">
+      <button role="tab" id="rtab-ai" aria-selected="true" class="stab" title="Ctrl+Shift+A">Asystent</button>
+      <button role="tab" id="rtab-heal" aria-selected="false" class="stab">Naprawy</button>
+      <span class="grow"></span>
+      <button id="ai-settings" class="btn btn-sm" title="Klucz API i zgoda">Ustawienia</button>
+    </div>
+
+    <section id="ai" class="ai" aria-label="Asystent">
+      <div id="ai-setup" class="ai-setup" hidden>
+        <h2>Asystent Claude</h2>
+        <p>Asystent to model Claude firmy Anthropic. Czyta pliki projektu, odpowiada na pytania i proponuje zmiany. Każdą zmianę widzisz jako różnicę i sam decydujesz, czy ją zastosować.</p>
+        <p class="note"><b>Co wysyłamy:</b> Twoje wiadomości, nazwę otwartego pliku z zaznaczeniem oraz fragmenty kodu, które asystent przeczyta. Trafiają do Anthropic przez Twój klucz API, na Twoim koncie. Pliki <code>.env</code> i klucze prywatne są pomijane. Ta sama zgoda włącza Claude w przycisku <b>Napraw błąd</b>; bez niej naprawa używa tylko reguł lokalnych.</p>
+        <label class="chk"><input type="checkbox" id="ai-consent"> Rozumiem i zgadzam się na przesyłanie tych danych do Anthropic</label>
+        <h3>Klucz API</h3>
+        <p id="ai-keystate" class="note"></p>
+        <div class="ai-key">
+          <input id="ai-key" type="password" placeholder="sk-ant-…" spellcheck="false" autocomplete="off" aria-label="Klucz API Anthropic">
+          <button id="ai-key-save" class="btn btn-sm">Zapisz</button>
+        </div>
+        <p class="note">Klucz jest szyfrowany przez system Windows i nie opuszcza tego komputera inaczej niż w zapytaniach do Anthropic. <a href="#" id="ai-key-help">Skąd wziąć klucz?</a> <button id="ai-key-clear" class="linkbtn" hidden>Usuń zapisany klucz</button></p>
+        <button id="ai-setup-done" class="btn btn-hot">Gotowe</button>
+      </div>
+
+      <div id="ai-log" class="ai-log" aria-live="polite">
+        <div class="ai-empty">Zapytaj o kod projektu, np. <i>„Co robi funkcja toSummary?”</i> albo <i>„Dlaczego testy padają?”</i>. Asystent widzi otwarty plik i zaznaczenie.</div>
+      </div>
+      <form id="ai-form" class="ai-form">
+        <textarea id="ai-input" rows="3" placeholder="Napisz albo podyktuj… (Enter wysyła, Shift+Enter nowa linia)" spellcheck="true"></textarea>
+        <div class="ai-actions">
+          <button type="button" id="ai-mic" class="btn btn-sm" aria-pressed="false" title="Dyktowanie (Ctrl+Shift+M)">Mów</button>
+          <button type="button" id="ai-speak" class="btn btn-sm" aria-pressed="false" title="Czytaj odpowiedzi na głos">Czytaj</button>
+          <span class="grow"></span>
+          <button type="button" id="ai-new" class="btn btn-sm" title="Nowa rozmowa">Nowa</button>
+          <button type="submit" id="ai-send" class="btn btn-sm btn-hot">Wyślij</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="healpane" class="healpane" aria-label="Naprawy" hidden>
+      <h2>Naprawy</h2>
+      <div id="heal-card" class="card empty">Uruchom <b>Napraw błąd</b>, gdy testy padają. Poprawka trafi tutaj do przejrzenia.</div>
+      <h3>Historia</h3>
+      <ul id="heal-list" class="hlist"></ul>
+    </section>
   </aside>
 
   <section class="panel" id="panel">

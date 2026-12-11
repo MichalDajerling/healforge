@@ -13,7 +13,7 @@ button { font: inherit; }
 
 .app {
   height: 100vh; display: grid;
-  grid-template-columns: 260px minmax(0, 1fr) 300px;
+  grid-template-columns: 240px minmax(0, 1fr) 380px;
   grid-template-rows: 48px minmax(0, 1fr) 190px 26px;
   grid-template-areas: "top top top" "side center heal" "side panel heal" "status status status";
 }
@@ -77,7 +77,52 @@ button { font: inherit; }
 .keys { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 13px; }
 kbd { border: 2px solid var(--k); background: var(--w); padding: 0 5px; font: 11px var(--mono); }
 
-.heal { grid-area: heal; background: #f4f1de; border-left: 3px solid var(--k); padding: 12px; overflow: auto; }
+.heal { grid-area: heal; background: #f4f1de; border-left: 3px solid var(--k); display: flex; flex-direction: column; overflow: hidden; }
+.heal > .side-tabs { flex: none; padding-right: 6px; gap: 0; }
+.healpane { padding: 12px; overflow: auto; flex: 1; }
+.btn-sm { height: 26px; padding: 0 8px; font-size: 12px; box-shadow: 2px 2px 0 var(--k); }
+.linkbtn { border: 0; background: none; padding: 0; color: var(--b); text-decoration: underline; cursor: pointer; font: inherit; }
+
+/* ——— asystent ——— */
+.ai { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.ai-setup { padding: 14px; overflow: auto; flex: 1; background: var(--w); }
+.ai-setup h2 { margin: 0 0 8px; font-size: 18px; font-weight: 900; }
+.ai-setup h3 { margin: 16px 0 4px; font-size: 13px; }
+.ai-setup p { margin: 0 0 10px; }
+.ai-setup .note { font-size: 12px; color: #333; }
+.ai-setup .chk { display: flex; gap: 8px; align-items: flex-start; font-weight: 700; margin: 6px 0 4px; }
+.ai-setup .chk input { margin-top: 3px; }
+.ai-key { display: flex; gap: 6px; margin-bottom: 6px; }
+.ai-key input { flex: 1; height: 28px; border: 2px solid var(--k); padding: 0 8px; font: 12px var(--mono); }
+.ai-setup:not([hidden]) ~ .ai-log, .ai-setup:not([hidden]) ~ .ai-form { display: none; }
+.ai-log { flex: 1; overflow: auto; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
+.ai-empty { color: #444; font-size: 13px; padding: 8px 2px; }
+.msg { border: 2px solid var(--k); padding: 8px 10px; background: var(--w); box-shadow: 3px 3px 0 var(--k); overflow-wrap: anywhere; }
+.msg.user { background: var(--y); align-self: flex-end; max-width: 92%; white-space: pre-wrap; }
+.msg.bot p { margin: 0 0 8px; } .msg.bot p:last-child { margin-bottom: 0; }
+.msg.bot ul, .msg.bot ol { margin: 0 0 8px; padding-left: 18px; }
+.msg.bot pre { margin: 6px 0; padding: 8px; background: #0d0d0d; color: #e9e6d2; font: 12px/1.45 var(--mono); overflow: auto; white-space: pre; }
+.msg.bot code { font: 12px var(--mono); background: #efeadb; padding: 0 3px; }
+.msg.bot a.ref { color: var(--b); cursor: pointer; text-decoration: underline; }
+.msg.bot h4 { margin: 8px 0 4px; font-size: 13px; }
+.msg.err { background: #ffe3e0; border-color: var(--red); box-shadow: 3px 3px 0 var(--red); }
+.step { font: 11px var(--mono); color: #555; padding-left: 4px; }
+.think { font-size: 12px; color: #555; }
+.think summary { cursor: pointer; font-weight: 700; }
+.think div { white-space: pre-wrap; max-height: 160px; overflow: auto; padding: 4px 0 0 12px; }
+.prop { border: 2px solid var(--k); background: var(--w); padding: 8px 10px; box-shadow: 3px 3px 0 var(--b); }
+.prop b { font: 700 12px var(--mono); }
+.prop p { margin: 4px 0 8px; }
+.prop .row { display: flex; gap: 6px; }
+.prop.done { box-shadow: 3px 3px 0 var(--green); }
+.ai-form { flex: none; border-top: 3px solid var(--k); background: var(--w); padding: 8px; }
+.ai-form textarea { width: 100%; resize: vertical; min-height: 56px; max-height: 240px; border: 2px solid var(--k); padding: 6px 8px; font: 13px/1.4 var(--ui); }
+.ai-actions { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+#ai-mic[aria-pressed="true"] { background: var(--red); color: #fff; }
+#ai-speak[aria-pressed="true"] { background: var(--k); color: var(--y); }
+.typing::after { content: "▍"; animation: blink 1s steps(2) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .typing::after { animation: none; } }
 .heal h2 { margin: 0 0 10px; font-size: 18px; font-weight: 900; }
 .heal h3 { margin: 18px 0 6px; font-size: 13px; }
 .card { background: var(--w); border: 3px solid var(--k); box-shadow: 4px 4px 0 var(--k); padding: 12px; font-size: 13px; }

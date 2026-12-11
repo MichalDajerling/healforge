@@ -23,10 +23,10 @@ function newId() {
 }
 
 /** @param {'auto'|'rules'|'claude'} name @param {string[]} notes */
-async function resolveProviders(name, notes) {
+async function resolveProviders(name, notes, apiKey, sdk) {
   if (name === 'rules') return [rulesProvider];
   try {
-    const claude = await createClaudeProvider();
+    const claude = await createClaudeProvider({ apiKey, sdk });
     return name === 'claude' ? [claude] : [claude, rulesProvider];
   } catch (err) {
     if (!(err instanceof ProviderSetupError)) throw err;
@@ -44,9 +44,9 @@ function isAuthError(provider, err) {
 
 /**
  * Pętla naprawcza: wykrycie → izolacja → poprawka → weryfikacja → raport.
- * @param {{ root: string, cmd: string, provider?: 'auto'|'rules'|'claude', maxAttempts?: number, timeoutMs?: number, log?: (msg: string) => void }} opts
+ * @param {{ root: string, cmd: string, provider?: 'auto'|'rules'|'claude', maxAttempts?: number, timeoutMs?: number, log?: (msg: string) => void, apiKey?: string, sdk?: object }} opts
  */
-export async function heal({ root, cmd, provider = 'auto', maxAttempts = 3, timeoutMs = 300_000, log = () => {} }) {
+export async function heal({ root, cmd, provider = 'auto', maxAttempts = 3, timeoutMs = 300_000, log = () => {}, apiKey, sdk }) {
   root = path.resolve(root);
   const env = safeEnv();
   /** @type {string[]} */
@@ -76,7 +76,7 @@ export async function heal({ root, cmd, provider = 'auto', maxAttempts = 3, time
   }
   log(m.detected(target));
 
-  const providers = await resolveProviders(provider, notes);
+  const providers = await resolveProviders(provider, notes, apiKey, sdk);
   const sandbox = await createSandbox(root);
   report.sandbox = { removedSecrets: sandbox.removed };
   try {

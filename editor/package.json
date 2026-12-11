@@ -1,7 +1,7 @@
 {
   "name": "healforge-editor",
   "productName": "Healforge",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "AI-native code editor MVP: Monaco + self-healing loop (healer)",
   "private": true,
   "type": "module",
@@ -18,7 +18,10 @@
     "electron-builder": "26.18.1"
   },
   "dependencies": {
-    "monaco-editor": "0.58.0"
+    "@anthropic-ai/sdk": "^1.20.0",
+    "@huggingface/transformers": "^4.3.2",
+    "monaco-editor": "0.58.0",
+    "zod": "^4.6.7"
   },
   "author": "Healforge",
   "build": {
@@ -33,8 +36,19 @@
       "src/**",
       "renderer/**",
       "package.json",
+      "!node_modules/monaco-editor/**",
       "node_modules/monaco-editor/min/**",
-      "!node_modules/monaco-editor/min/**/*.map"
+      "!**/*.map",
+      "!**/*.d.ts",
+      "!**/*.d.mts",
+      "!**/*.d.cts",
+      "!node_modules/onnxruntime-web/**",
+      "!node_modules/onnxruntime-node/bin/napi-v*/linux/**",
+      "!node_modules/onnxruntime-node/bin/napi-v*/darwin/**",
+      "!node_modules/onnxruntime-node/bin/napi-v*/win32/arm64/**",
+      "!node_modules/@huggingface/transformers/dist/transformers.{js,min.js,web.js,web.min.js}",
+      "!node_modules/@huggingface/transformers/src/**",
+      "!node_modules/@huggingface/transformers/types/**"
     ],
     "extraResources": [
       {
@@ -49,7 +63,11 @@
         ]
       }
     ],
-    "asarUnpack": [],
+    "asarUnpack": [
+      "node_modules/onnxruntime-node/**",
+      "node_modules/sharp/**",
+      "node_modules/@img/**"
+    ],
     "win": {
       "target": [
         "nsis"

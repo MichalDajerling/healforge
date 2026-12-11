@@ -23,17 +23,25 @@ function numbered(text) {
  * Tworzy dostawcę Claude. Rzuca ProviderSetupError, gdy brakuje pakietów.
  * Brak poświadczeń wychodzi dopiero przy pierwszym wywołaniu (AuthenticationError).
  */
-export async function createClaudeProvider() {
+/**
+ * @param {{ apiKey?: string, sdk?: { Anthropic: any, z: any, zodOutputFormat: any } }} [opts]
+ *   apiKey — klucz z edytora (bez niego SDK szuka poświadczeń w środowisku);
+ *   sdk — pakiety podane przez program osadzający (edytor ma własną kopię SDK).
+ */
+export async function createClaudeProvider({ apiKey, sdk } = {}) {
   let Anthropic, z, zodOutputFormat;
-  try {
-    ({ default: Anthropic } = await import('@anthropic-ai/sdk'));
-    ({ z } = await import('zod'));
-    ({ zodOutputFormat } = await import('@anthropic-ai/sdk/helpers/zod'));
-  } catch {
-    throw new ProviderSetupError(m.claudeSetup);
+  if (sdk) ({ Anthropic, z, zodOutputFormat } = sdk);
+  else {
+    try {
+      ({ default: Anthropic } = await import('@anthropic-ai/sdk'));
+      ({ z } = await import('zod'));
+      ({ zodOutputFormat } = await import('@anthropic-ai/sdk/helpers/zod'));
+    } catch {
+      throw new ProviderSetupError(m.claudeSetup);
+    }
   }
 
-  const client = new Anthropic();
+  const client = apiKey ? new Anthropic({ apiKey }) : new Anthropic();
   const FixSchema = z.object({
     diagnosis: z.string(),
     edits: z.array(z.object({ file: z.string(), search: z.string(), replace: z.string() })),
