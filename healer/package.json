@@ -1,0 +1,21 @@
+{
+  "name": "healer-cli",
+  "version": "0.1.0",
+  "description": "FlowForge Self-Healing Loop MVP: wykrywa błąd w testach, naprawia go w izolowanej kopii i proponuje tylko zweryfikowane poprawki.",
+  "type": "module",
+  "bin": {
+    "healer": "bin/healer.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.js\""
+  },
+  "license": "Apache-2.0",
+  "private": true,
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
+    "zod": "^4.6.7"
+  }
+}

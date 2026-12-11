@@ -1,0 +1,21 @@
+{
+  "name": "flowforge-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler pages dev",
+    "db:create": "wrangler d1 create flowforge-waitlist",
+    "db:init:local": "wrangler d1 execute flowforge-waitlist --local --file=schema.sql",
+    "db:init": "wrangler d1 execute flowforge-waitlist --remote --file=schema.sql",
+    "signups:count": "wrangler d1 execute flowforge-waitlist --remote --command \"SELECT COUNT(*) AS signups FROM signups\"",
+    "signups:sources": "wrangler d1 execute flowforge-waitlist --remote --command \"SELECT source, COUNT(*) AS n FROM signups GROUP BY source ORDER BY n DESC\"",
+    "signups:export": "wrangler d1 export flowforge-waitlist --remote --table=signups --output=signups.sql",
+    "deploy": "wrangler pages deploy"
+  },
+  "devDependencies": {
+    "@fontsource/archivo": "^5.3.1",
+    "@fontsource/archivo-black": "^5.3.1",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "wrangler": "^4.173.1"
+  }
+}

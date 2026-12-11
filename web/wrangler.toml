@@ -1,0 +1,9 @@
+name = "healforge"
+pages_build_output_dir = "./public"
+compatibility_date = "2026-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "flowforge-waitlist"
+# Baza utworzona 11.12.2026 (region EEUR).
+database_id = "c8c2c35f-16e4-4406-a4dd-71525bdb5594"

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; worker-src 'self' blob:">
+<title>Healforge</title>
+<link rel="stylesheet" href="../node_modules/monaco-editor/min/vs/editor/editor.main.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app" class="app">
+  <header class="top">
+    <span class="mark" aria-hidden="true">HF</span>
+    <strong id="project-name" class="proj">Brak projektu</strong>
+    <div class="top-actions">
+      <button id="btn-open" class="btn">Otwórz folder</button>
+      <button id="btn-quick" class="btn" title="Ctrl+P" disabled>Szybkie otwieranie</button>
+      <button id="btn-search" class="btn" title="Ctrl+Shift+F" disabled>Szukaj</button>
+      <span class="sep"></span>
+      <label class="cmd"><span class="sr">Komenda testów</span><input id="test-cmd" placeholder="komenda testów, np. npm test" spellcheck="false" disabled></label>
+      <button id="btn-test" class="btn" title="Ctrl+Shift+T" disabled>Uruchom testy</button>
+      <button id="btn-heal" class="btn btn-hot" title="Ctrl+Shift+H" disabled>Napraw błąd</button>
+      <button id="btn-flow" class="btn" aria-pressed="false" title="Ctrl+Shift+Enter" disabled>Tryb skupienia</button>
+    </div>
+  </header>
+
+  <aside class="side" id="side">
+    <div class="side-tabs" role="tablist">
+      <button role="tab" id="tab-files" aria-selected="true" class="stab">Pliki</button>
+      <button role="tab" id="tab-find" aria-selected="false" class="stab">Szukaj</button>
+    </div>
+    <div id="tree" class="tree" role="tree" aria-label="Pliki projektu"></div>
+    <div id="find" class="find" hidden>
+      <input id="find-q" placeholder="Szukaj w projekcie…" spellcheck="false">
+      <label class="chk"><input type="checkbox" id="find-case"> wielkość liter</label>
+      <div id="find-res" class="find-res" aria-live="polite"></div>
+    </div>
+  </aside>
+
+  <main class="center">
+    <div id="tabs" class="tabs" role="tablist" aria-label="Otwarte pliki"></div>
+    <div id="diffbar" class="diffbar" hidden>
+      <span id="diff-title">Proponowana poprawka</span>
+      <span class="grow"></span>
+      <button id="diff-apply" class="btn btn-hot">Zastosuj</button>
+      <button id="diff-close" class="btn">Zamknij podgląd</button>
+    </div>
+    <div id="editor" class="editor"></div>
+    <div id="diff" class="editor" hidden></div>
+    <section id="welcome" class="welcome">
+      <h1>Edytor, który sam naprawia błędy i dowodzi poprawki testami.</h1>
+      <p>Otwórz folder projektu. Kiedy testy padną, kliknij <b>Napraw błąd</b>: poprawka powstaje w kopii projektu bez sekretów, jest sprawdzana testami, a Ty widzisz różnicę, zanim cokolwiek się zmieni.</p>
+      <div id="resume" class="resume" hidden></div>
+      <div class="welcome-actions">
+        <button id="w-open" class="btn btn-hot">Otwórz folder</button>
+      </div>
+      <ul class="keys">
+        <li><kbd>Ctrl</kbd>+<kbd>P</kbd> szybkie otwieranie</li>
+        <li><kbd>Ctrl</kbd>+<kbd>S</kbd> zapis</li>
+        <li><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> szukaj w projekcie</li>
+        <li><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd> napraw błąd</li>
+        <li><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd> tryb skupienia</li>
+      </ul>
+    </section>
+  </main>
+
+  <aside class="heal" id="heal" aria-label="Naprawy">
+    <h2>Naprawy</h2>
+    <div id="heal-card" class="card empty">Uruchom <b>Napraw błąd</b>, gdy testy padają. Poprawka trafi tutaj do przejrzenia.</div>
+    <h3>Historia</h3>
+    <ul id="heal-list" class="hlist"></ul>
+  </aside>
+
+  <section class="panel" id="panel">
+    <div class="panel-tabs" role="tablist">
+      <button role="tab" id="ptab-out" aria-selected="true" class="stab">Wynik testów</button>
+      <button role="tab" id="ptab-heal" aria-selected="false" class="stab">Dziennik naprawy</button>
+      <span class="grow"></span>
+      <button id="btn-stop" class="btn btn-sm" hidden>Zatrzymaj</button>
+    </div>
+    <pre id="out" class="out" aria-live="off"></pre>
+    <pre id="hlog" class="out" hidden aria-live="polite"></pre>
+  </section>
+
+  <footer class="status">
+    <span id="st-msg">Gotowy</span>
+    <span class="grow"></span>
+    <span id="st-flow" hidden></span>
+    <span id="st-dirty"></span>
+    <span id="st-lang"></span>
+    <span id="st-pos"></span>
+  </footer>
+</div>
+
+<div id="quick" class="quick" hidden role="dialog" aria-modal="true" aria-label="Szybkie otwieranie">
+  <input id="quick-q" placeholder="Nazwa pliku…" spellcheck="false" autocomplete="off">
+  <ul id="quick-res"></ul>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="../node_modules/monaco-editor/min/vs/loader.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

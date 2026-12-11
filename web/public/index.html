@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Healforge — Twój kod sam się naprawia</title>
+  <meta name="description" content="Edytor, który łapie błąd, naprawia go w izolowanej kopii projektu, odpala testy i pokazuje Ci gotowca. Ty piszesz dalej.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Healforge — Twój kod sam się naprawia">
+  <meta property="og:description" content="Edytor, który łapie błąd, naprawia go w izolowanej kopii projektu, odpala testy i pokazuje Ci gotowca. Ty piszesz dalej.">
+  <!-- TODO po wdrożeniu: zamienić na pełny adres, np. https://<domena>/og.png (część serwisów nie czyta ścieżek względnych). -->
+  <meta property="og:image" content="https://healforge.pages.dev/og.png">
+  <meta property="og:url" content="https://healforge.pages.dev/">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="alternate" hreflang="en" href="https://healforge.pages.dev/en/">
+  <link rel="alternate" hreflang="pl" href="https://healforge.pages.dev/">
+  <meta name="theme-color" content="#FFE14A">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' fill='%23FFE14A' stroke='%23000' stroke-width='4'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/fonts/fonts.css">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#tresc">Przejdź do treści</a>
+
+  <header class="site-header">
+    <span class="brand">HEALFORGE</span>
+    <nav class="site-nav" aria-label="Główna">
+      <a href="#napraw">Naprawa</a>
+      <a href="#funkcje">Funkcje</a>
+      <a href="#ceny">Ceny</a>
+    </nav>
+    <a class="header-cta" href="#lista">WCZESNY DOSTĘP</a>
+  </header>
+
+  <main id="tresc" class="wrap" tabindex="-1">
+
+    <section class="hero" aria-labelledby="hero-title">
+      <h1 id="hero-title" class="hero__title">Twój kod sam się naprawia.</h1>
+      <div class="hero__side">
+        <p class="hero__lead">Edytor, który łapie błąd, naprawia go w izolowanej kopii projektu, odpala testy i pokazuje Ci gotowca. Ty piszesz dalej.</p>
+        <a class="btn-primary" href="#lista">DOŁĄCZ DO LISTY</a>
+        <p class="hero__note">Wersja 0.1 dla Windows: edytor z wbudowaną naprawą błędów. macOS, Linux i import z VS Code są w planie.</p>
+      </div>
+    </section>
+
+    <section id="napraw" class="demo" aria-labelledby="demo-title">
+      <h2 id="demo-title" class="visually-hidden">Demo naprawy</h2>
+      <div class="demo__bar">
+        <span class="demo__bar-label" id="count-label">NAPRAWIONE W TEJ SESJI:</span>
+        <span class="demo__count" id="fix-count">1</span>
+        <span class="demo__disclaimer">Przykładowe błędy, dane demonstracyjne</span>
+      </div>
+      <div class="demo__panes">
+        <div class="demo__pane demo__pane--error">
+          <h3 class="demo__pane-title">BŁĄD · <span id="err-file">orders.ts</span></h3>
+          <pre class="code code--message"><code id="err-message">TypeError: Cannot read properties of undefined (reading 'length')</code></pre>
+          <pre class="code code--diff"><code>− <span id="err-before">const total = order.items.length;</span></code></pre>
+        </div>
+        <div class="demo__pane demo__pane--fix">
+          <h3 class="demo__pane-title">POPRAWKA · ZWERYFIKOWANA</h3>
+          <pre class="code code--diff"><code>+ <span id="err-after">const total = order.items?.length ?? 0;</span></code></pre>
+          <p class="demo__proof" id="err-proof">Testy: 42 z 42 przechodzi</p>
+        </div>
+      </div>
+      <div class="demo__actions">
+        <button type="button" class="btn-break" id="break-btn" aria-describedby="break-hint">ZEPSUJ MI KOD</button>
+        <p class="demo__hint" id="break-hint">Każde kliknięcie wrzuca nowy błąd. Healforge naprawia go, zanim odwrócisz wzrok.</p>
+      </div>
+      <p class="visually-hidden" id="demo-status" role="status" aria-live="polite" aria-atomic="true"></p>
+    </section>
+
+    <section id="funkcje" class="features" aria-label="Funkcje">
+      <article class="card card--blue card--wide">
+        <span class="card__tag">W PLANIE</span>
+        <h2 class="card__title card__title--xl">Zadania,<br>nie zakładki.</h2>
+        <p class="card__text card__text--lg">Opisujesz cel. Każde zadanie dostaje własną gałąź, pliki i agenta. Kilku agentów pracuje równolegle, a do Twojego kodu nic nie trafia bez Twojego „OK”.</p>
+      </article>
+      <article class="card card--white">
+        <h2 class="card__title">Zero rozpraszaczy.</h2>
+        <p class="card__text">Tryb skupienia chowa wszystko poza kodem i liczy czas. Po powrocie jedna karta mówi, gdzie skończyłeś.</p>
+      </article>
+      <article class="card card--white">
+        <span class="card__tag">W PLANIE</span>
+        <h2 class="card__title">Cofnij czas.</h2>
+        <p class="card__text">Oś czasu pamięta każdy zapis i każdą zmianę agenta. Przywróć plik albo zacznij gałąź od dowolnej chwili.</p>
+      </article>
+      <article class="card card--black card--wide card--row">
+        <span class="card__tag">W PLANIE</span>
+        <h2 class="card__title card__title--xl">Z VS Code w minutę.</h2>
+        <p class="card__text">Ustawienia, skróty, motywy i rozszerzenia (przez Open VSX) przenosisz jednym kliknięciem.</p>
+      </article>
+    </section>
+
+    <section id="ceny" class="pricing" aria-labelledby="ceny-title">
+      <h2 id="ceny-title" class="pricing__title">Ceny</h2>
+      <ul class="plans" role="list">
+        <li class="plan plan--blue">
+          <h3 class="plan__name">HEALER PRO</h3>
+          <p class="plan__price">30 $<span class="plan__unit"> / mies.</span></p>
+          <p class="plan__desc">Naprawa błędów z modelem Claude: poprawka powstaje w izolowanej kopii projektu bez sekretów i jest sprawdzana Twoimi testami. W cenie edytor z wbudowaną naprawą.</p>
+        </li>
+      </ul>
+      <p class="pricing__note">Cena planowana. Sprzedaż jeszcze nie ruszyła: zapisz się na listę, a napiszemy, gdy wystartuje. Anulujesz w dwóch kliknięciach.</p>
+    </section>
+
+    <section id="lista" class="waitlist" aria-labelledby="lista-title">
+      <div class="waitlist__copy">
+        <h2 id="lista-title" class="waitlist__title">Wczesny dostęp.</h2>
+        <p class="waitlist__lead">Healforge jest w budowie. Zostaw e-mail, a napiszemy, gdy będzie gotowy do pobrania. Bez spamu: wypiszesz się jednym kliknięciem.</p>
+      </div>
+      <!-- Zgłoszenia przyjmuje funkcja functions/api/waitlist.js (Cloudflare Pages + D1). -->
+      <form class="waitlist__form" name="waitlist" method="POST" action="/api/waitlist" data-endpoint="/api/waitlist" novalidate>
+        <input type="hidden" name="source" value="">
+        <p class="waitlist__trap" aria-hidden="true"><label>Firma <input name="company" tabindex="-1" autocomplete="off"></label></p>
+        <div class="field">
+          <label class="field__label" for="wl-email">E-mail</label>
+          <input class="field__input" id="wl-email" name="email" type="email" autocomplete="email" inputmode="email" required placeholder="ty@firma.dev">
+        </div>
+        <div class="field">
+          <label class="field__label" for="wl-editor">Czego używasz dziś? <span class="field__opt">(opcjonalnie)</span></label>
+          <select class="field__input" id="wl-editor" name="editor">
+            <option value="">Wybierz…</option>
+            <option>VS Code</option>
+            <option>Cursor</option>
+            <option>Windsurf</option>
+            <option>JetBrains</option>
+            <option>Zed</option>
+            <option>Neovim / Vim</option>
+            <option>Inny</option>
+          </select>
+        </div>
+        <label class="consent">
+          <input type="checkbox" name="consent" value="tak" required>
+          <span>Chcę dostawać e-maile od Michała Dajerlinga (Healforge) o starcie Healforge, wczesnym dostępie i ważnych nowościach (najwyżej ok. 2 w miesiącu). Mogę się wypisać w każdej chwili. Zasady w <a href="/privacy.html">polityce prywatności</a>.</span>
+        </label>
+        <button class="btn-primary waitlist__submit" type="submit">DOŁĄCZ</button>
+        <p class="waitlist__status" id="wl-status" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span class="brand brand--footer">HEALFORGE</span>
+    <!-- TODO: podlinkować Regulamin, gdy powstanie. -->
+    <a href="privacy.html">Prywatność</a>
+    <a href="#">Regulamin</a>
+    <a href="en/index.html" hreflang="en" lang="en">English</a>
+  </footer>
+</body>
+</html>

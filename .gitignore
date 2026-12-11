@@ -1,0 +1,15 @@
+# Materiały wewnętrzne — osobne, prywatne repozytorium
+internal/
+
+node_modules/
+dist/
+.wrangler/
+.forge/
+signups.sql
+*.log
+.env
+.env.*
+!.env.example
+
+# Ustawienia i skille narzędzi AI (lokalne, od innych autorów)
+.claude/

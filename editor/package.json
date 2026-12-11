@@ -1,0 +1,64 @@
+{
+  "name": "healforge-editor",
+  "productName": "Healforge",
+  "version": "0.1.0",
+  "description": "AI-native code editor MVP: Monaco + self-healing loop (healer)",
+  "private": true,
+  "type": "module",
+  "main": "main.js",
+  "license": "Apache-2.0",
+  "scripts": {
+    "start": "electron .",
+    "smoke": "electron . --smoke",
+    "test": "node --test \"test/*.test.js\"",
+    "dist": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.18.1"
+  },
+  "dependencies": {
+    "monaco-editor": "0.58.0"
+  },
+  "author": "Healforge",
+  "build": {
+    "appId": "dev.healforge.editor",
+    "productName": "Healforge",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.cjs",
+      "src/**",
+      "renderer/**",
+      "package.json",
+      "node_modules/monaco-editor/min/**",
+      "!node_modules/monaco-editor/min/**/*.map"
+    ],
+    "extraResources": [
+      {
+        "from": "../healer",
+        "to": "healer",
+        "filter": [
+          "src/**",
+          "examples/**",
+          "package.json",
+          "LICENSE",
+          "README*.md"
+        ]
+      }
+    ],
+    "asarUnpack": [],
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}
